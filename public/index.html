@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyCamp Shortener | Premium Link Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full text-center space-y-8">
+        <!-- Header -->
+        <div class="space-y-2">
+            <h1 class="text-5xl md:text-7xl font-bold tracking-tight">
+                Shorten. <span class="gradient-text">Share.</span> Track.
+            </h1>
+            <p class="text-slate-400 text-lg">The premium URL shortener for modern creators.</p>
+        </div>
+
+        <!-- Input Card -->
+        <div class="glass rounded-2xl p-8 shadow-2xl shadow-blue-900/20">
+            <form id="shortenForm" class="space-y-4">
+                <div class="relative">
+                    <input type="url" id="urlInput" placeholder="Paste your long URL here..." required
+                        class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-6 py-4 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder-slate-500">
+                </div>
+                <div class="flex gap-4">
+                    <input type="text" id="aliasInput" placeholder="Custom Alias (Optional)"
+                        class="w-1/3 bg-slate-800/50 border border-slate-700 rounded-xl px-6 py-4 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder-slate-500">
+                    <button type="submit"
+                        class="flex-1 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-bold rounded-xl px-8 py-4 text-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+                        Shorten URL
+                    </button>
+                </div>
+            </form>
+
+            <!-- Result Area -->
+            <div id="resultArea" class="hidden mt-8 p-6 bg-slate-800/50 rounded-xl border border-green-500/30">
+                <p class="text-slate-400 mb-2">Your shortened link is ready:</p>
+                <div class="flex items-center justify-between gap-4 bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                    <a id="shortLink" href="#" target="_blank" class="text-xl text-green-400 font-mono hover:underline truncate"></a>
+                    <button onclick="copyToClipboard()" class="text-slate-400 hover:text-white transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                </div>
+                <div class="mt-4 flex justify-center">
+                     <a id="statsLink" href="#" class="text-sm text-slate-500 hover:text-blue-400 transition-colors">View Analytics</a>
+                </div>
+            </div>
+             <div id="errorArea" class="hidden mt-4 text-red-400"></div>
+        </div>
+
+        <footer class="text-slate-600 text-sm">
+            &copy; 2025 StudyCamp Tech. Powered by Fastify & Redis.
+        </footer>
+    </div>
+
+    <script>
+        const form = document.getElementById('shortenForm');
+        const resultArea = document.getElementById('resultArea');
+        const errorArea = document.getElementById('errorArea');
+        const shortLink = document.getElementById('shortLink');
+        const statsLink = document.getElementById('statsLink');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const url = document.getElementById('urlInput').value;
+            const alias = document.getElementById('aliasInput').value;
+
+            errorArea.classList.add('hidden');
+            resultArea.classList.add('hidden');
+
+            try {
+                const res = await fetch('/api/shorten', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, alias: alias || undefined })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.error || 'Something went wrong');
+
+                const fullUrl = `${window.location.origin}/${data.shortCode}`; // Use root for redirect
+                shortLink.href = fullUrl;
+                shortLink.textContent = fullUrl;
+                statsLink.href = `/dashboard.html?code=${data.shortCode}`; // We'll make this page next
+                
+                resultArea.classList.remove('hidden');
+            } catch (err) {
+                errorArea.textContent = err.message;
+                errorArea.classList.remove('hidden');
+            }
+        });
+
+        function copyToClipboard() {
+            navigator.clipboard.writeText(shortLink.textContent);
+            alert('Copied to clipboard!');
+        }
+    </script>
+</body>
+</html>

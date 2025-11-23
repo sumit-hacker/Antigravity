@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Link {
+  id        Int      @id @default(autoincrement())
+  original  String
+  shortCode String   @unique
+  createdAt DateTime @default(now())
+  clicks    Click[]
+  
+  @@index([shortCode])
+}
+
+model Click {
+  id        Int      @id @default(autoincrement())
+  linkId    Int
+  link      Link     @relation(fields: [linkId], references: [id])
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+}

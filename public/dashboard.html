@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics | StudyCamp Shortener</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-8">
+
+    <div class="max-w-4xl mx-auto space-y-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center">
+            <h1 class="text-3xl font-bold">Link Analytics</h1>
+            <a href="/" class="text-slate-400 hover:text-white transition-colors">Create New Link</a>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="glass rounded-2xl p-8 shadow-2xl">
+            <div id="loading" class="text-center text-slate-400">Loading stats...</div>
+            
+            <div id="statsContent" class="hidden space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700">
+                        <div class="text-slate-400 text-sm">Total Clicks</div>
+                        <div id="totalClicks" class="text-4xl font-bold text-blue-400 mt-2">-</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700 col-span-2">
+                        <div class="text-slate-400 text-sm">Original URL</div>
+                        <div id="originalUrl" class="text-lg text-white mt-2 truncate"></div>
+                        <div class="text-slate-400 text-sm mt-4">Short Link</div>
+                        <div id="shortUrl" class="text-lg text-green-400 mt-1 font-mono"></div>
+                    </div>
+                </div>
+
+                <!-- Chart placeholder (Future enhancement) -->
+                <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700 h-64 flex items-center justify-center text-slate-500">
+                    Detailed timeline chart coming soon...
+                </div>
+            </div>
+
+            <div id="error" class="hidden text-center text-red-400"></div>
+        </div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('code');
+
+        if (!code) {
+            window.location.href = '/';
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch(`/api/stats/${code}`);
+                if (!res.ok) throw new Error('Link not found');
+                
+                const data = await res.json();
+                
+                document.getElementById('totalClicks').textContent = data.clicks;
+                document.getElementById('originalUrl').textContent = data.original;
+                document.getElementById('shortUrl').textContent = `${window.location.origin}/${data.shortCode}`;
+                
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('statsContent').classList.remove('hidden');
+            } catch (err) {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('error').textContent = err.message;
+                document.getElementById('error').classList.remove('hidden');
+            }
+        }
+
+        loadStats();
+    </script>
+</body>
+</html>
